@@ -1,6 +1,6 @@
 import "dotenv/config";
 import cors from "cors";
-import express from "express";
+import express, { response } from "express";
 import pg from "pg";
 
 const { Pool } = pg;
@@ -77,6 +77,68 @@ app.get("/api/books/:id", async (request, response, next) => {
 		next(error);
 	}
 });
+
+app.get("/api/users/:id/reviews", async (request, response, next) => {
+	try {
+		const result = await pool.query(
+			`select reviews.id, reviews.book_id, books.title, reviews.rating, reviews.body, reviews.created_at 
+			from reviews
+			join books on books.id = reviews.book_id
+			where reviews.user_id = $1 
+			order by reviews.created_at desc`,
+			[Number(request.params.id)],
+
+		);
+		response.json(result.rows);
+	} catch (error) {
+		next(error);
+	} 
+});
+
+
+//this will make it to add a review 
+
+app.post("/api/reviews", async (request, response, next) => {
+	const { user_id, book_id, rating, body = "" } = request.body;
+	if (!user_id || !book_id || !(rating >= 1 && rating <= 5))
+		return response
+	.status(400)
+	.json({ error: "user_id, book_id, and a rating from 1 to 5 are required for this!!" });
+	try {
+		const result = await pool.query(
+			`insert into reviews (user_id, book_id, rating, body)
+			values ($1, $2, $3, $4)
+			returning *`,
+			[user_id, book_id, rating, body],
+		);
+		response.status(201).json(result.rows[0]);
+	} catch (error) {
+		next(error);
+	}
+});
+
+app.put("/api/reviews", async (request, response, next) => {
+	const {rating, body = " "} = request.body;
+	if (!(rating >= 1 && rating <= 5))
+		return response.status(400).json({ error: "A rating from 1 to 5 is requred for this!"});
+	try {
+		const result = await pool.query(
+			`updating reviews sets rating = $1, body = $2
+			where id = $3
+			returning *`
+			[rating, body, Number(request.params.id)],
+	
+		);
+		if (!result.rowCount)
+			return response.status(404).json({ error: "Review not found :( "});
+	} catch (error) {
+		next(error);
+	}
+});
+
+
+
+
 
 app.use((error, _request, response, _next) => {
 	console.error(error);

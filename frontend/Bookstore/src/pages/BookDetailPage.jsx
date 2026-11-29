@@ -1,4 +1,5 @@
 import BookCover from "../components/BookCover";
+import ReviewSection from "../components/ReviewSection";
 
 export default function BookDetailPage({ book, wishlist, onBack, onToggle }) {
 	if (!book)
@@ -70,6 +71,7 @@ export default function BookDetailPage({ book, wishlist, onBack, onToggle }) {
 					<p className="detail-footnote">
 						A good story is even better when you know where to find it again.
 					</p>
+					<ReviewSection bookId={book.id} />
 				</div>
 			</div>
 		</section>

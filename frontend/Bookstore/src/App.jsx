@@ -23,7 +23,15 @@ function App() {
 		fetch("/api/books")
 			.then((response) => (response.ok ? response.json() : null))
 			.then((data) => {
-				if (Array.isArray(data) && data.length) setBooks(data);
+				if (Array.isArray(data) && data.length) {
+
+					setBooks(
+						data.map((book) => ({
+							...book,
+							image: seedBooks.find((s) => s.id === book.id)?.image,
+						})),
+					);
+				}
 			})
 			.catch(() => {});
 	}, []);
