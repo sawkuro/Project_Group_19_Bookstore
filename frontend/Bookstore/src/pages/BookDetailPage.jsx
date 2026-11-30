@@ -1,7 +1,15 @@
 import BookCover from "../components/BookCover";
 import ReviewSection from "../components/ReviewSection";
 
-export default function BookDetailPage({ book, wishlist, onBack, onToggle }) {
+export default function BookDetailPage({
+	book,
+	wishlist,
+	currentUser,
+	authChecked,
+	onSignIn,
+	onBack,
+	onToggle,
+}) {
 	if (!book)
 		return (
 			<section className="empty-state">
@@ -68,7 +76,12 @@ export default function BookDetailPage({ book, wishlist, onBack, onToggle }) {
 					<p className="detail-footnote">
 						Save it here to find it easily again.
 					</p>
-					<ReviewSection bookId={book.id} />
+					<ReviewSection
+						bookId={book.id}
+						currentUser={currentUser}
+						authChecked={authChecked}
+						onSignIn={onSignIn}
+					/>
 				</div>
 			</div>
 		</section>
