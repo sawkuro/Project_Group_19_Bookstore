@@ -5,6 +5,7 @@ export default function WishlistPage({
 	wishlist,
 	onOpen,
 	onToggle,
+	onAddToCart,
 	onDiscover,
 }) {
 	const savedBooks = books.filter((book) => wishlist.includes(book.id));
@@ -29,6 +30,7 @@ export default function WishlistPage({
 					wishlist={wishlist}
 					onOpen={onOpen}
 					onToggle={onToggle}
+					onAddToCart={onAddToCart}
 					onClear={() => {}}
 				/>
 			) : (
