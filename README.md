@@ -1,6 +1,6 @@
 # Novel Bookstore
 
-A small PERN-stack bookstore project for CS 312. Phase 1 includes a React catalog, search and genre filters, book detail pages, a persistent reading list, and an Express API backed by PostgreSQL.
+A PERN-stack bookstore project for CS 312. The current app includes a React catalog, search and genre filters, book details, account registration and login, and a wishlist saved to PostgreSQL for signed-in users.
 
 ## Requirements
 
@@ -12,19 +12,22 @@ A small PERN-stack bookstore project for CS 312. Phase 1 includes a React catalo
 
 Create a local database named `bookstore` (for example, with `createdb bookstore` or your PostgreSQL GUI).
 
-Copy `backend/.env.example` to `backend/.env`, then set `DATABASE_URL` to match your local PostgreSQL username and password:
+Copy `backend/.env.example` to `backend/.env`, then set `DATABASE_URL` to match your local PostgreSQL username and password. `FRONTEND_ORIGIN` should match the Vite address used by your browser.
 
 ```env
 PORT=3001
 DATABASE_URL=postgresql://postgres:your_password@localhost:5432/bookstore
+FRONTEND_ORIGIN=http://localhost:5173
 ```
 
-From the `backend` directory, install dependencies and initialize the table and sample books:
+From the `backend` directory, install dependencies and initialize the tables and sample books:
 
 ```sh
 npm install
 npm run db:setup
 ```
+
+The schema creates users, hashed-password storage, expiring sessions, per-user wishlists, and reviews. The database permits one review per user per book.
 
 ## Run the app
 
@@ -45,24 +48,25 @@ npm install
 npm run dev
 ```
 
-Open the local URL Vite prints (usually `http://localhost:5173`). Vite forwards `/api` requests to the Express server at port 3001. If the API or database is not running, the catalog uses its bundled sample books so the frontend remains browseable.
+Open the local URL Vite prints (usually `http://localhost:5173`). Vite forwards `/api` requests to the Express server at port 3001. If the API or database is not running, the catalog uses bundled sample books so it remains browseable; account and wishlist features require the API and database.
 
 ## API
 
-| Method | Path | Result |
-| --- | --- | --- |
-| GET | `/api/health` | API status |
-| GET | `/api/books` | List books; optional `q` and `genre` query parameters |
-| GET | `/api/books/:id` | Fetch one book by ID |
+| Method | Path                    | Result                                                |
+| ------ | ----------------------- | ----------------------------------------------------- |
+| GET    | `/api/health`           | API status                                            |
+| GET    | `/api/books`            | List books; optional `q` and `genre` query parameters |
+| GET    | `/api/books/:id`        | Fetch one book by ID                                  |
+| POST   | `/api/auth/register`    | Create an account and sign in                         |
+| POST   | `/api/auth/login`       | Sign in to an account                                 |
+| POST   | `/api/auth/logout`      | Sign out and clear the session                        |
+| GET    | `/api/auth/me`          | Get the signed-in account                             |
+| GET    | `/api/wishlist`         | List the signed-in user's saved book IDs              |
+| POST   | `/api/wishlist`         | Save a book (`{ "bookId": 1 }`)                       |
+| DELETE | `/api/wishlist/:bookId` | Remove a saved book                                   |
 
-## Frontend checks
+Authentication uses an HttpOnly session cookie. Wishlist endpoints require a signed-in account. Reviews and checkout are planned for later Phase 2 work.
 
-```sh
-cd frontend/Bookstore
-npm run lint
-npm run build
-```
+## Phase scopes
 
-## Phase 1 scope
-
-The reading list is stored in the browser with local storage. Checkout, accounts, review submission, and server-side reading-list storage are outside the first implementation.
+Phase 1 established the visual catalog, search, book detail pages, and basic API. Phase 2 now adds account-based wishlist storage and the database foundation for reviews.
