@@ -17,8 +17,7 @@ function App() {
 	const [notice, setNotice] = useState("");
 
 	const [theme, setTheme] = useState(
-		() =>
-	localStorage.getItem("bookshop-theme") || "light",
+		() => localStorage.getItem("bookshop-theme") || "light",
 	);
 
 	useEffect(() => {
@@ -34,12 +33,16 @@ function App() {
 		let active = true;
 		async function restoreSession() {
 			try {
-				const response = await fetch("/api/auth/me", { credentials: "include" });
+				const response = await fetch("/api/auth/me", {
+					credentials: "include",
+				});
 				if (!response.ok) return;
 				const data = await response.json();
 				if (!active) return;
 				setCurrentUser(data.user);
-				const savedResponse = await fetch("/api/wishlist", { credentials: "include" });
+				const savedResponse = await fetch("/api/wishlist", {
+					credentials: "include",
+				});
 				if (savedResponse.ok && active) setWishlist(await savedResponse.json());
 			} catch {
 				// The catalog remains browseable if the API is not running.
@@ -48,16 +51,15 @@ function App() {
 			}
 		}
 		restoreSession();
-		return () => { active = false; };
+		return () => {
+			active = false;
+		};
 	}, []);
 
-	useEffect(
-		() => {
+	useEffect(() => {
 		document.body.className = `theme-${theme}`;
 		localStorage.setItem("bookshop-theme", theme);
-		}, [theme]);
-
-
+	}, [theme]);
 
 	function openSignIn(returnTo = page) {
 		setAuthReturnPage(returnTo);
@@ -74,12 +76,15 @@ function App() {
 
 		const wasSaved = wishlist.includes(id);
 		try {
-			const response = await fetch(wasSaved ? `/api/wishlist/${id}` : "/api/wishlist", {
-				method: wasSaved ? "DELETE" : "POST",
-				credentials: "include",
-				headers: { "Content-Type": "application/json" },
-				...(wasSaved ? {} : { body: JSON.stringify({ bookId: id }) }),
-			});
+			const response = await fetch(
+				wasSaved ? `/api/wishlist/${id}` : "/api/wishlist",
+				{
+					method: wasSaved ? "DELETE" : "POST",
+					credentials: "include",
+					headers: { "Content-Type": "application/json" },
+					...(wasSaved ? {} : { body: JSON.stringify({ bookId: id }) }),
+				},
+			);
 			if (response.status === 401) {
 				setCurrentUser(null);
 				setWishlist([]);
@@ -90,8 +95,12 @@ function App() {
 				const data = await response.json();
 				throw new Error(data.error || "Could not update your wishlist.");
 			}
-			setWishlist((saved) => wasSaved ? saved.filter((bookId) => bookId !== id) : [...saved, id]);
-			setNotice(wasSaved ? "Removed from your wishlist" : "Added to your wishlist");
+			setWishlist((saved) =>
+				wasSaved ? saved.filter((bookId) => bookId !== id) : [...saved, id],
+			);
+			setNotice(
+				wasSaved ? "Removed from your wishlist" : "Added to your wishlist",
+			);
 		} catch (error) {
 			setNotice(error.message || "Could not reach the server.");
 		}
@@ -112,8 +121,12 @@ function App() {
 
 	async function logOut() {
 		try {
-			const response = await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
-			if (!response.ok) throw new Error("Could not sign out. Please try again.");
+			const response = await fetch("/api/auth/logout", {
+				method: "POST",
+				credentials: "include",
+			});
+			if (!response.ok)
+				throw new Error("Could not sign out. Please try again.");
 			setCurrentUser(null);
 			setWishlist([]);
 			setNotice("You are signed out.");
@@ -179,28 +192,27 @@ function App() {
 							Wishlist <span className="nav-count">{wishlist.length}</span>
 						</button>
 
-
 						<select
 							className="theme-select"
 							value={theme}
-							onChange={(e) => setTheme(e.target.value)}>
+							onChange={(e) => setTheme(e.target.value)}
+						>
 							<option value="light">Light Mode</option>
 
 							<option value="dark">Dark Mode</option>
 							<option value="fantasy">Fantasy</option>
 							<option value="library">Library</option>
-
 						</select>
-
 					</nav>
 					<div className="col d-flex justify-content-end">
 						<button
 							className="header-note"
-							onClick={() => currentUser ? logOut() : openSignIn("catalog")}
+							onClick={() => (currentUser ? logOut() : openSignIn("catalog"))}
 							aria-label={currentUser ? "Sign out" : "Sign in"}
 						>
-							<span className="header-note-icon">{currentUser ? "↗" : "♡"}</span>
-							<span>{currentUser ? `Sign out ${currentUser.name}` : "Sign in"}</span>
+							<span>
+								{currentUser ? `Sign out ${currentUser.name}` : "Sign in"}
+							</span>
 						</button>
 					</div>
 				</div>
