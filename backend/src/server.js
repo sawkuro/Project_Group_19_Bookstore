@@ -213,6 +213,99 @@ app.get("/api/books/:id", async (request, response, next) => {
 	}
 });
 
+app.get("/api/books/:id/reviews", async (request, response, next) => {
+	if (!pool)
+		return response.status(503).json({
+			error: "Database is not configured. Set DATABASE_URL in backend/.env.",
+		});
+	const bookId = Number(request.params.id);
+	if (!Number.isInteger(bookId) || bookId < 1)
+		return response.status(400).json({ error: "Book ID must be a positive integer." });
+	try {
+		const result = await pool.query(
+			`SELECT reviews.id, reviews.rating, reviews.body, reviews.created_at, users.name
+			 FROM reviews
+			 JOIN users ON users.id = reviews.user_id
+			 WHERE reviews.book_id = $1
+			 ORDER BY reviews.created_at DESC`,
+			[bookId],
+		);
+		response.json(result.rows);
+	} catch (error) {
+		next(error);
+	}
+});
+
+app.get("/api/me/reviews", requireAuth, async (request, response, next) => {
+	try {
+		const result = await pool.query(
+			`SELECT reviews.id, reviews.book_id, books.title, reviews.rating, reviews.body, reviews.created_at
+			 FROM reviews
+			 JOIN books ON books.id = reviews.book_id
+			 WHERE reviews.user_id = $1
+			 ORDER BY reviews.created_at DESC`,
+			[request.user.id],
+		);
+		response.json(result.rows);
+	} catch (error) {
+		next(error);
+	}
+});
+
+function validateReview({ rating, body = "" }) {
+	const cleanRating = Number(rating);
+	if (!Number.isInteger(cleanRating) || cleanRating < 1 || cleanRating > 5)
+		return { error: "Choose a rating from 1 to 5 stars." };
+	if (typeof body !== "string" || body.length > 2000)
+		return { error: "Review text must be 2,000 characters or fewer." };
+	return { rating: cleanRating, body };
+}
+
+app.post("/api/reviews", requireAuth, async (request, response, next) => {
+	const bookId = Number(request.body?.book_id);
+	if (!Number.isInteger(bookId) || bookId < 1)
+		return response.status(400).json({ error: "A valid book ID is required." });
+	const review = validateReview(request.body ?? {});
+	if (review.error) return response.status(400).json({ error: review.error });
+	try {
+		const result = await pool.query(
+			`INSERT INTO reviews (user_id, book_id, rating, body)
+			 VALUES ($1, $2, $3, $4)
+			 RETURNING *`,
+			[request.user.id, bookId, review.rating, review.body],
+		);
+		response.status(201).json(result.rows[0]);
+	} catch (error) {
+		if (error.code === "23505")
+			return response.status(409).json({ error: "You have already reviewed this book." });
+		if (error.code === "23503")
+			return response.status(404).json({ error: "Book not found." });
+		next(error);
+	}
+});
+
+app.put("/api/reviews/:reviewId", requireAuth, async (request, response, next) => {
+	const reviewId = Number(request.params.reviewId);
+	if (!Number.isInteger(reviewId) || reviewId < 1)
+		return response.status(400).json({ error: "Review ID must be a positive integer." });
+	const review = validateReview(request.body ?? {});
+	if (review.error) return response.status(400).json({ error: review.error });
+	try {
+		const result = await pool.query(
+			`UPDATE reviews
+			 SET rating = $1, body = $2, updated_at = NOW()
+			 WHERE id = $3 AND user_id = $4
+			 RETURNING *`,
+			[review.rating, review.body, reviewId, request.user.id],
+		);
+		if (!result.rowCount)
+			return response.status(404).json({ error: "Review not found." });
+		response.json(result.rows[0]);
+	} catch (error) {
+		next(error);
+	}
+});
+
 app.get("/api/wishlist", requireAuth, async (request, response, next) => {
 	try {
 		const result = await pool.query("SELECT book_id FROM wishlists WHERE user_id = $1 ORDER BY created_at DESC", [request.user.id]);

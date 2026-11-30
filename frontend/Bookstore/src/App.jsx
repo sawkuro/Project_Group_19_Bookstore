@@ -24,7 +24,12 @@ function App() {
 		fetch("/api/books")
 			.then((response) => (response.ok ? response.json() : null))
 			.then((data) => {
-				if (Array.isArray(data) && data.length) setBooks(data);
+				if (Array.isArray(data) && data.length) {
+					setBooks(data.map((book) => ({
+						...book,
+						image: seedBooks.find((sample) => sample.id === book.id)?.image,
+					})));
+				}
 			})
 			.catch(() => {});
 	}, []);
@@ -120,6 +125,7 @@ function App() {
 	}
 
 	async function logOut() {
+		const stayOnBookDetails = page === "detail";
 		try {
 			const response = await fetch("/api/auth/logout", {
 				method: "POST",
@@ -130,7 +136,12 @@ function App() {
 			setCurrentUser(null);
 			setWishlist([]);
 			setNotice("You are signed out.");
-			navigate("catalog");
+			if (stayOnBookDetails) {
+				setPage("detail");
+				window.scrollTo({ top: 0, behavior: "smooth" });
+			} else {
+				navigate("catalog");
+			}
 		} catch (error) {
 			setNotice(error.message || "Could not reach the server.");
 		}
@@ -230,6 +241,9 @@ function App() {
 					<BookDetailPage
 						book={selectedBook}
 						wishlist={wishlist}
+						currentUser={currentUser}
+						authChecked={authChecked}
+						onSignIn={() => openSignIn("detail")}
 						onBack={() => navigate("catalog")}
 						onToggle={toggleWishlist}
 					/>
