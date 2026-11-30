@@ -1,7 +1,13 @@
 import { useState } from "react";
 import BookGrid from "../components/BookGrid";
 
-export default function CatalogPage({ books, wishlist, onOpen, onToggle }) {
+export default function CatalogPage({
+	books,
+	wishlist,
+	onOpen,
+	onToggle,
+	onAddToCart,
+}) {
 	const [query, setQuery] = useState("");
 	const [genre, setGenre] = useState("All books");
 	const [sort, setSort] = useState("Featured");
@@ -116,6 +122,7 @@ export default function CatalogPage({ books, wishlist, onOpen, onToggle }) {
 					wishlist={wishlist}
 					onOpen={onOpen}
 					onToggle={onToggle}
+					onAddToCart={onAddToCart}
 					onClear={clearSearch}
 				/>
 			</section>
