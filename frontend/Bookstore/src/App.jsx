@@ -125,6 +125,7 @@ function App() {
 	}
 
 	async function logOut() {
+		const stayOnBookDetails = page === "detail";
 		try {
 			const response = await fetch("/api/auth/logout", {
 				method: "POST",
@@ -135,7 +136,12 @@ function App() {
 			setCurrentUser(null);
 			setWishlist([]);
 			setNotice("You are signed out.");
-			navigate("catalog");
+			if (stayOnBookDetails) {
+				setPage("detail");
+				window.scrollTo({ top: 0, behavior: "smooth" });
+			} else {
+				navigate("catalog");
+			}
 		} catch (error) {
 			setNotice(error.message || "Could not reach the server.");
 		}
