@@ -4,17 +4,39 @@ import CatalogPage from "./pages/CatalogPage";
 import BookDetailPage from "./pages/BookDetailPage";
 import WishlistPage from "./pages/WishlistPage";
 import AuthPage from "./pages/AuthPage";
+import CartPage from "./pages/CartPage";
+import CheckoutPage from "./pages/CheckoutPage";
+import OrderConfirmationPage from "./pages/OrderConfirmationPage";
 import "./App.css";
+
+function loadCart() {
+	try {
+		const savedCart = JSON.parse(localStorage.getItem("bookshop-cart") || "[]");
+		if (!Array.isArray(savedCart)) return [];
+		return savedCart.filter(
+			(item) =>
+				Number.isInteger(item.bookId) &&
+				item.bookId > 0 &&
+				Number.isInteger(item.quantity) &&
+				item.quantity > 0 &&
+				item.quantity <= 99,
+		);
+	} catch {
+		return [];
+	}
+}
 
 function App() {
 	const [books, setBooks] = useState(seedBooks);
 	const [page, setPage] = useState("catalog");
 	const [selectedId, setSelectedId] = useState(null);
 	const [wishlist, setWishlist] = useState([]);
+	const [cart, setCart] = useState(loadCart);
 	const [currentUser, setCurrentUser] = useState(null);
 	const [authChecked, setAuthChecked] = useState(false);
 	const [authReturnPage, setAuthReturnPage] = useState("catalog");
 	const [notice, setNotice] = useState("");
+	const [orderId, setOrderId] = useState(null);
 
 	const [theme, setTheme] = useState(
 		() => localStorage.getItem("bookshop-theme") || "light",
@@ -25,10 +47,12 @@ function App() {
 			.then((response) => (response.ok ? response.json() : null))
 			.then((data) => {
 				if (Array.isArray(data) && data.length) {
-					setBooks(data.map((book) => ({
-						...book,
-						image: seedBooks.find((sample) => sample.id === book.id)?.image,
-					})));
+					setBooks(
+						data.map((book) => ({
+							...book,
+							image: seedBooks.find((sample) => sample.id === book.id)?.image,
+						})),
+					);
 				}
 			})
 			.catch(() => {});
@@ -65,6 +89,10 @@ function App() {
 		document.body.className = `theme-${theme}`;
 		localStorage.setItem("bookshop-theme", theme);
 	}, [theme]);
+
+	useEffect(() => {
+		localStorage.setItem("bookshop-cart", JSON.stringify(cart));
+	}, [cart]);
 
 	function openSignIn(returnTo = page) {
 		setAuthReturnPage(returnTo);
@@ -112,6 +140,61 @@ function App() {
 		window.setTimeout(() => setNotice(""), 2600);
 	}
 
+	function addToCart(bookId) {
+		const existing = cart.find((item) => item.bookId === bookId);
+		if (existing?.quantity >= 99) {
+			setNotice("You can add up to 99 copies of a book.");
+		} else {
+			setCart((current) => {
+				const item = current.find((entry) => entry.bookId === bookId);
+				return item
+					? current.map((entry) =>
+							entry.bookId === bookId
+								? { ...entry, quantity: entry.quantity + 1 }
+								: entry,
+						)
+					: [...current, { bookId, quantity: 1 }];
+			});
+			setNotice("Added to your cart.");
+		}
+		window.setTimeout(() => setNotice(""), 2400);
+	}
+
+	function changeCartQuantity(bookId, quantity) {
+		setCart((current) =>
+			quantity < 1
+				? current.filter((item) => item.bookId !== bookId)
+				: current.map((item) =>
+						item.bookId === bookId
+							? { ...item, quantity: Math.min(quantity, 99) }
+							: item,
+					),
+		);
+	}
+
+	async function placeOrder(shipping) {
+		const response = await fetch("/api/orders", {
+			method: "POST",
+			credentials: "include",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ items: cart, shipping }),
+		});
+		const data = await response.json().catch(() => ({}));
+		if (response.status === 401) {
+			setCurrentUser(null);
+			openSignIn("checkout");
+			throw new Error(
+				"Your sign-in expired. Sign in again to place the order.",
+			);
+		}
+		if (!response.ok)
+			throw new Error(data.error || "Could not place your order.");
+		setOrderId(data.orderId);
+		setCart([]);
+		setPage("confirmation");
+		window.scrollTo({ top: 0, behavior: "smooth" });
+	}
+
 	async function handleAuthenticated(user) {
 		setCurrentUser(user);
 		try {
@@ -149,8 +232,8 @@ function App() {
 	}
 
 	function navigate(nextPage) {
-		if (nextPage === "wishlist" && !currentUser) {
-			openSignIn("wishlist");
+		if ((nextPage === "wishlist" || nextPage === "checkout") && !currentUser) {
+			openSignIn(nextPage);
 			return;
 		}
 		setPage(nextPage);
@@ -164,6 +247,7 @@ function App() {
 	}
 
 	const selectedBook = books.find((book) => book.id === selectedId);
+	const cartCount = cart.reduce((total, item) => total + item.quantity, 0);
 
 	return (
 		<div className={`app-shell min-vh-100 d-flex flex-column`}>
@@ -202,6 +286,14 @@ function App() {
 						>
 							Wishlist <span className="nav-count">{wishlist.length}</span>
 						</button>
+						<button
+							className={
+								page === "cart" || page === "checkout" ? "nav-active" : ""
+							}
+							onClick={() => navigate("cart")}
+						>
+							Cart <span className="nav-count">{cartCount}</span>
+						</button>
 
 						<select
 							className="theme-select"
@@ -235,6 +327,7 @@ function App() {
 						wishlist={wishlist}
 						onOpen={openBook}
 						onToggle={toggleWishlist}
+						onAddToCart={addToCart}
 					/>
 				)}
 				{page === "detail" && (
@@ -246,6 +339,7 @@ function App() {
 						onSignIn={() => openSignIn("detail")}
 						onBack={() => navigate("catalog")}
 						onToggle={toggleWishlist}
+						onAddToCart={addToCart}
 					/>
 				)}
 				{page === "wishlist" && (
@@ -254,7 +348,33 @@ function App() {
 						wishlist={wishlist}
 						onOpen={openBook}
 						onToggle={toggleWishlist}
+						onAddToCart={addToCart}
 						onDiscover={() => navigate("catalog")}
+					/>
+				)}
+				{page === "cart" && (
+					<CartPage
+						books={books}
+						cart={cart}
+						onQuantityChange={changeCartQuantity}
+						onRemove={(bookId) => changeCartQuantity(bookId, 0)}
+						onContinueShopping={() => navigate("catalog")}
+						onCheckout={() => navigate("checkout")}
+					/>
+				)}
+				{page === "checkout" && (
+					<CheckoutPage
+						books={books}
+						cart={cart}
+						currentUser={currentUser}
+						onBack={() => navigate("cart")}
+						onPlaceOrder={placeOrder}
+					/>
+				)}
+				{page === "confirmation" && (
+					<OrderConfirmationPage
+						orderId={orderId}
+						onContinueShopping={() => navigate("catalog")}
 					/>
 				)}
 				{page === "auth" && (

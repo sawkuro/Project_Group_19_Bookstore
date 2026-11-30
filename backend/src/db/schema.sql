@@ -55,3 +55,32 @@ CREATE TABLE IF NOT EXISTS reviews (
 );
 
 CREATE INDEX IF NOT EXISTS reviews_book_id_idx ON reviews (book_id);
+
+CREATE TABLE IF NOT EXISTS orders (
+  id BIGSERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'confirmed' CHECK (status IN ('confirmed', 'cancelled')),
+  shipping_name TEXT NOT NULL CHECK (CHAR_LENGTH(shipping_name) BETWEEN 2 AND 80),
+  shipping_email TEXT NOT NULL,
+  shipping_address TEXT NOT NULL CHECK (CHAR_LENGTH(shipping_address) BETWEEN 3 AND 120),
+  shipping_address2 TEXT NOT NULL DEFAULT '',
+  shipping_city TEXT NOT NULL CHECK (CHAR_LENGTH(shipping_city) BETWEEN 2 AND 80),
+  shipping_region TEXT NOT NULL CHECK (CHAR_LENGTH(shipping_region) BETWEEN 2 AND 60),
+  shipping_postal_code TEXT NOT NULL CHECK (CHAR_LENGTH(shipping_postal_code) BETWEEN 3 AND 20),
+  shipping_country TEXT NOT NULL DEFAULT 'United States',
+  total NUMERIC(10, 2) NOT NULL CHECK (total >= 0),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS orders_user_created_idx ON orders (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS order_items (
+  id BIGSERIAL PRIMARY KEY,
+  order_id BIGINT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  book_id INTEGER REFERENCES books(id) ON DELETE SET NULL,
+  book_title TEXT NOT NULL,
+  quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 99),
+  unit_price NUMERIC(10, 2) NOT NULL CHECK (unit_price >= 0)
+);
+
+CREATE INDEX IF NOT EXISTS order_items_order_idx ON order_items (order_id);
