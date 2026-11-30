@@ -5,6 +5,7 @@ export default function BookGrid({
 	wishlist,
 	onOpen,
 	onToggle,
+	onAddToCart,
 	onClear,
 }) {
 	if (!items.length)
@@ -73,6 +74,13 @@ export default function BookGrid({
 									${Number(book.price).toFixed(2)}
 								</span>
 							</div>
+							<button
+								className="cart-add-button btn btn-sm mt-2 w-100"
+								type="button"
+								onClick={() => onAddToCart(book.id)}
+							>
+								Add to cart
+							</button>
 						</div>
 					</div>
 				</article>

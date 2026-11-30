@@ -9,6 +9,7 @@ export default function BookDetailPage({
 	onSignIn,
 	onBack,
 	onToggle,
+	onAddToCart,
 }) {
 	if (!book)
 		return (
@@ -76,6 +77,13 @@ export default function BookDetailPage({
 					<p className="detail-footnote">
 						Save it here to find it easily again.
 					</p>
+					<button
+						className="btn btn-outline-primary w-100 mb-4"
+						type="button"
+						onClick={() => onAddToCart(book.id)}
+					>
+						Add to cart
+					</button>
 					<ReviewSection
 						bookId={book.id}
 						currentUser={currentUser}
