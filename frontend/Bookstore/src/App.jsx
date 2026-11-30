@@ -9,9 +9,10 @@ import CheckoutPage from "./pages/CheckoutPage";
 import OrderConfirmationPage from "./pages/OrderConfirmationPage";
 import "./App.css";
 
-function loadCart() {
+function loadCart(userId) {
 	try {
-		const savedCart = JSON.parse(localStorage.getItem("bookshop-cart") || "[]");
+		if (!userId) return [];
+		const savedCart = JSON.parse(localStorage.getItem(`bookshop-cart-${userId}`) || "[]");
 		if (!Array.isArray(savedCart)) return [];
 		return savedCart.filter(
 			(item) =>
@@ -31,8 +32,8 @@ function App() {
 	const [page, setPage] = useState("catalog");
 	const [selectedId, setSelectedId] = useState(null);
 	const [wishlist, setWishlist] = useState([]);
-	const [cart, setCart] = useState(loadCart);
 	const [currentUser, setCurrentUser] = useState(null);
+	const [cart, setCart] = useState([]);
 	const [authChecked, setAuthChecked] = useState(false);
 	const [authReturnPage, setAuthReturnPage] = useState("catalog");
 	const [notice, setNotice] = useState("");
@@ -93,8 +94,20 @@ function App() {
 	}, [theme]);
 
 	useEffect(() => {
-		localStorage.setItem("bookshop-cart", JSON.stringify(cart));
-	}, [cart]);
+		if (!authChecked) return;
+		if (!currentUser) {
+			setCart([]);
+			localStorage.removeItem("bookshop-cart");
+			return;
+		}
+		setCart(loadCart(currentUser.id));
+	}, [authChecked, currentUser?.id]);
+
+	useEffect(() => {
+		if (authChecked && currentUser) {
+			localStorage.setItem(`bookshop-cart-${currentUser.id}`, JSON.stringify(cart));
+		}
+	}, [cart, authChecked, currentUser?.id]);
 
 	function openSignIn(returnTo = page) {
 		setAuthReturnPage(returnTo);
@@ -220,6 +233,7 @@ function App() {
 				throw new Error("Could not sign out. Please try again.");
 			setCurrentUser(null);
 			setWishlist([]);
+			setCart([]);
 			setNotice("You are signed out.");
 			if (stayOnBookDetails) {
 				setPage("detail");
