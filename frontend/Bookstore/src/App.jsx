@@ -50,7 +50,9 @@ function App() {
 					setBooks(
 						data.map((book) => ({
 							...book,
-							image: seedBooks.find((sample) => sample.id === book.id)?.image,
+						image: seedBooks.find(
+							(sample) => sample.title === book.title && sample.author === book.author,
+						)?.image,
 						})),
 					);
 				}

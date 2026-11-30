@@ -11,6 +11,9 @@ CREATE TABLE IF NOT EXISTS books (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS books_title_author_unique_idx
+  ON books (LOWER(title), LOWER(author));
+
 CREATE INDEX IF NOT EXISTS books_title_idx ON books (LOWER(title));
 CREATE INDEX IF NOT EXISTS books_author_idx ON books (LOWER(author));
 CREATE INDEX IF NOT EXISTS books_genre_idx ON books (LOWER(genre));
