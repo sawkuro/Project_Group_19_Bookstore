@@ -25,13 +25,10 @@ function App() {
 			.then((response) => (response.ok ? response.json() : null))
 			.then((data) => {
 				if (Array.isArray(data) && data.length) {
-
-					setBooks(
-						data.map((book) => ({
-							...book,
-							image: seedBooks.find((s) => s.id === book.id)?.image,
-						})),
-					);
+					setBooks(data.map((book) => ({
+						...book,
+						image: seedBooks.find((sample) => sample.id === book.id)?.image,
+					})));
 				}
 			})
 			.catch(() => {});
@@ -238,6 +235,9 @@ function App() {
 					<BookDetailPage
 						book={selectedBook}
 						wishlist={wishlist}
+						currentUser={currentUser}
+						authChecked={authChecked}
+						onSignIn={() => openSignIn("detail")}
 						onBack={() => navigate("catalog")}
 						onToggle={toggleWishlist}
 					/>
