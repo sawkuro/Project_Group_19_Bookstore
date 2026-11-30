@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 // no login yet so this is just a placeholder to pretend user 1 is signed in yay
-const user_id = 1;
+// const user_id = 1;
 
 export default function ReviewSection({ bookId }) {
     const [myReviews, setMyReviews] = useState([]);
@@ -9,19 +9,28 @@ export default function ReviewSection({ bookId }) {
     const [body, setBody] = useState("");
     const [sending, setSending] = useState(false);
     const [editing, setEditing] = useState(false);
+    const [bookReviews, setBookReviews] = useState([]);
+    
 
     // grabs all the user review the backend
     function loadReviews() {
-        fetch(`/api/users/${user_id}/reviews`)
+        fetch(`/api/me/reviews`, { credentials: "include"})
             .then((res) => res.json())
-            .then((data) => setMyReviews(data));
+            .then((data) => setMyReviews(Array.isArray(data) ? data : []));
     }
+    function loadBookReviews() {
+        fetch(`/api/books/${bookId}/reviews`)
+            .then((res) => res.json())
+            .then((data) => setBookReviews(Array.isArray(data) ? data : []));
+    }
+    
 
 
     useEffect(() => {
         loadReviews();
+        loadBookReviews();
 
-    }, []);
+    }, [bookId]);
 
     // check if user already review the book
     const existing = myReviews.find((r) => r.book_id === bookId);
@@ -43,29 +52,36 @@ export default function ReviewSection({ bookId }) {
 
         if (existing) {
 
-            await fetch(`/api/reviews/${existing.id}`, {
+            const res = await fetch(`/api/reviews/${existing.id}`, {
                 method: "PUT",
+                credentials: "include",
                 headers: { "Content-Type": "application/json"},
                 body: JSON.stringify({ rating: Number(rating), body: body }),
+            
             });
+            if (!res.ok) alert("Uh oh! Could not save your review");
 
         } else {
-            await fetch("/api/reviews", {
+            const res = await fetch("/api/reviews", {
                 method: "post",
+                credentials: "include",
                 headers: { "Content-Type": "application/json"},
                 body: JSON.stringify({
-                    user_id: user_id,
+                    // user_id: user_id,
                     book_id: bookId,
                     rating: Number(rating),
                     body: body,
                 }),
             });
+            if (!res.ok) alert("Uh oh! Could not save your review");
+            
 
         }
 
         setBody("");
         setEditing(false);
         loadReviews();
+        loadBookReviews();
         setSending(false);
     }
 
@@ -80,11 +96,12 @@ export default function ReviewSection({ bookId }) {
                         Youve reviewd this book as: ★ {existing.rating}
                         {existing.body && ` - ${existing.body}`}
                     </p>
-                    <button onClick={startEditing}>Edit Review</button>
+                    <button className="review-button" onClick={startEditing}>Edit review</button>
+                    {/* <button onClick={startEditing}>Edit Review</button> */}
                 </div>
             )  :  (
-                <form onSubmit={handleSubmit}>
-                    <select
+                <form className="review-form" onSubmit={handleSubmit}>
+                    <select className="review-input"
                         value={rating}
                         onChange={(e) => setRating(e.target.value)}
                     >
@@ -94,16 +111,16 @@ export default function ReviewSection({ bookId }) {
                             </option>
                         ))}
                     </select>
-                    <textarea 
+                    <textarea className="review-input"
                         placeholder="Write your review here!"
                         value={body}
                         onChange={(e) => setBody(e.target.value)}
                     />
-                    <button type="submit" disabled={sending}>
+                    <button className="review-button" type="submit" disabled={sending}>
                         {sending ? "Saving, one moment. . . . . " : "Submit Review"}
                     </button>   
                     {editing && (
-                        <button type="button" onClick={() => setEditing(false)}>
+                        <button className="review-button" type="button" onClick={() => setEditing(false)}>
                             Cancel
                         </button>
                     )} 
@@ -124,6 +141,19 @@ export default function ReviewSection({ bookId }) {
                 </div>
             )}
             
+            {bookReviews.length > 0 && (
+                <div>
+                    <h3>Community Reviews</h3>
+                    <ul>
+                        {bookReviews.map((r) => (
+                            <li key={r.id}>
+                                {r.name}: {r.rating}
+                                {r.body && ` - ${r.body}`}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
         </section>
     );
 }

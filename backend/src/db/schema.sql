@@ -15,14 +15,14 @@ CREATE INDEX IF NOT EXISTS books_title_idx ON books (LOWER(title));
 CREATE INDEX IF NOT EXISTS books_author_idx ON books (LOWER(author));
 CREATE INDEX IF NOT EXISTS books_genre_idx ON books (LOWER(genre));
 
-CREATE TABLE IF NOT EXISTS users (
-  id SERIAL PRIMARY KEY,
-  username TEXT NOT NULL,
+-- CREATE TABLE IF NOT EXISTS users (
+--   id SERIAL PRIMARY KEY,
+--   username TEXT NOT NULL,
 
-  email TEXT NOT NULL UNIQUE,
+--   email TEXT NOT NULL UNIQUE,
 
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
+--   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+-- );
 
 
 

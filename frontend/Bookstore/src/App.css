@@ -472,3 +472,48 @@
 	padding: 0;
 	object-fit: cover;
 }
+
+.review-button {
+	padding: 0.5rem 1rem;
+	margin: 0.5rem 0.5rem 0 0;
+	border: 0;
+	border-radius: 0.3rem;
+	background: var(--accent);
+	color: white;
+	cursor: pointer;
+
+}
+
+
+.review-button:hover {
+	opacity: 0.85;
+
+}
+
+
+.review-button:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.review-form {
+	display: flex;
+	/* align-items: center; */
+	flex-direction: column;
+	gap: 0.6rem;
+	max-width: 24rem;
+
+}
+
+.review-input {
+	padding: 0.5rem 0.7rem;
+	border: 1px solid var(--line);
+	border-radius: 0.3rem;
+	background: var(--card);
+	color: var(--ink);
+}
+
+.review-form textarea {
+	min-height: 6rem;
+	resize: vertical;
+}

@@ -9,6 +9,6 @@ INSERT INTO books (title, author, genre, publication_year, rating, price, cover,
 ('The Vanishing Half', 'Brit Bennett', 'Fiction', 2020, 4.0, 18.50, 'vanishing', 'The lives of twin sisters diverge as one builds a new life far away, and the next generation finds their paths intertwining.')
 ON CONFLICT DO NOTHING;
 
-INSERT INTO users (username, email) VALUES
-(' testuser ', ' test@example.com ')
-ON CONFLICT DO NOTHING;
+-- INSERT INTO users (username, email) VALUES
+-- (' testuser ', ' test@example.com ')
+-- ON CONFLICT DO NOTHING;

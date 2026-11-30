@@ -78,15 +78,32 @@ app.get("/api/books/:id", async (request, response, next) => {
 	}
 });
 
-app.get("/api/users/:id/reviews", async (request, response, next) => {
+app.get("/api/books/:id/reviews", async (request, response, next) => {
 	try {
+		const result = await pool.query(
+			`select reviews.id, reviews.rating, reviews.body, reviews.created_at, users.name
+			from reviews 
+			join users on users.id = reviews.user_id
+			where reviews.book_id = $1
+			order by reviews.created_at desc`,
+			[Number(request.params.id)],
+		);
+		response.json(result.rows);
+	} catch  (error)  {
+		next(error);
+	}
+});
+
+app.get("/api/me/reviews", async (request, response, next) => {
+	try {
+		if (!request.user) return response.status(401).json({ error: "Sign in is required"});
 		const result = await pool.query(
 			`select reviews.id, reviews.book_id, books.title, reviews.rating, reviews.body, reviews.created_at 
 			from reviews
 			join books on books.id = reviews.book_id
 			where reviews.user_id = $1 
 			order by reviews.created_at desc`,
-			[Number(request.params.id)],
+			[Number(request.user.id)],
 
 		);
 		response.json(result.rows);
@@ -99,38 +116,43 @@ app.get("/api/users/:id/reviews", async (request, response, next) => {
 //this will make it to add a review 
 
 app.post("/api/reviews", async (request, response, next) => {
-	const { user_id, book_id, rating, body = "" } = request.body;
-	if (!user_id || !book_id || !(rating >= 1 && rating <= 5))
+	if (!request.user) return response.status(401).json({ error: "Sign in is required"});
+	const { book_id, rating, body = "" } = request.body;
+	if ( !book_id || !(rating >= 1 && rating <= 5))
 		return response
 	.status(400)
-	.json({ error: "user_id, book_id, and a rating from 1 to 5 are required for this!!" });
+	.json({ error: "book_id, and a rating from 1 to 5 are required for this!!" });
 	try {
 		const result = await pool.query(
 			`insert into reviews (user_id, book_id, rating, body)
 			values ($1, $2, $3, $4)
 			returning *`,
-			[user_id, book_id, rating, body],
+			[request.user.id, book_id, rating, body],
 		);
 		response.status(201).json(result.rows[0]);
 	} catch (error) {
+		if (error.code === "23505")
+			return response.status(409).json({ error: "You have already reviewed this book "});
 		next(error);
 	}
 });
 
-app.put("/api/reviews", async (request, response, next) => {
+app.put("/api/reviews/:reviewId", async (request, response, next) => {
+	if (!request.user) return response.status(401).json({ error: "Sign in is required"});
 	const {rating, body = " "} = request.body;
 	if (!(rating >= 1 && rating <= 5))
 		return response.status(400).json({ error: "A rating from 1 to 5 is requred for this!"});
 	try {
 		const result = await pool.query(
-			`updating reviews sets rating = $1, body = $2
-			where id = $3
-			returning *`
-			[rating, body, Number(request.params.id)],
+			`update reviews set rating = $1, body = $2
+			where id = $3 and user_id = $4
+			returning *`,
+			[rating, body, Number(request.params.reviewId), request.user.id],
 	
 		);
 		if (!result.rowCount)
 			return response.status(404).json({ error: "Review not found :( "});
+		response.json(result.rows[0]);
 	} catch (error) {
 		next(error);
 	}
