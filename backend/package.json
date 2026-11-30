@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "db:setup": "node src/db/setup.js"
+    "db:setup": "node src/db/setup.js",
+    "db:reset-demo": "node src/db/reset-demo.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
